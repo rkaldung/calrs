@@ -998,9 +998,10 @@ pub(super) async fn booking_ics(
         sequence: booking_ics_sequence(&state.pool, &uid).await,
         // A calendar download, not an email.
         guest_footer: None,
-        // It reaches the guest's own calendar, and whoever they forward it
-        // to: the answers stay in the emails (#210).
-        answers: Vec::new(),
+        // Only for the event's title (`CALRS_CALENDAR_TITLE`), so the file
+        // names the event like the emailed invite: nothing else in it shows
+        // the answers (#210).
+        answers: super::questions::booking_answers(&state.pool, &uid).await,
         ..Default::default()
     };
 

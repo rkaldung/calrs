@@ -1819,6 +1819,33 @@ async fn booking_ics_is_served_for_a_valid_cancel_token() {
     assert_eq!(response.status(), 404);
 }
 
+/// The downloaded file shows an answer only where the title template
+/// (`CALRS_CALENDAR_TITLE`) names its question, never in the description.
+#[tokio::test]
+async fn booking_ics_carries_the_answers_in_its_title_only() {
+    let (app, pool, _, et_id) = setup_test_app().await;
+    sqlx::query("INSERT INTO bookings (id, event_type_id, uid, guest_name, guest_email, guest_timezone, start_at, end_at, status, cancel_token, reschedule_token) VALUES ('b-ics', ?, 'uid-ics', 'ICS Guest', 'ics@test.com', 'UTC', '2030-06-15T10:00:00', '2030-06-15T10:30:00', 'confirmed', 'cancel-ics', 'resched-ics')")
+        .bind(&et_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO booking_answers (id, booking_id, position, key, kind, label, value, in_calendar, answered_at) VALUES ('a1', 'b-ics', 0, 'ticket', 'short_text', 'Ticket', 'T-4711', 1, '2030-06-01T10:00:00Z')")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let response = app.oneshot(get("/booking/ics/cancel-ics")).await.unwrap();
+    assert_eq!(response.status(), 200);
+    let body = crate::utils::unfold_ical(&body_string(response).await).into_owned();
+    let (title, rest): (Vec<&str>, Vec<&str>) =
+        body.lines().partition(|l| l.starts_with("SUMMARY:"));
+    assert_eq!(title.len(), 1);
+    let named = std::env::var(crate::email::CALENDAR_TITLE_ENV)
+        .is_ok_and(|template| template.contains("{ticket}"));
+    assert_eq!(title[0].contains("T-4711"), named, "{}", title[0]);
+    assert!(!rest.join(" ").contains("T-4711"), "{body}");
+}
+
 /// Downloads and calendar retries both honor the current opt-in. No need
 /// to recreate a booking to pick up a new agenda or stop sharing it.
 #[tokio::test]
