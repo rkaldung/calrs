@@ -58,10 +58,10 @@ everything.
 
 An operator can put an answer into the title of the calendar event by naming
 its question in [`CALRS_CALENDAR_TITLE`](./deployment.md#environment-variables).
-Every emailed invitation and cancellation, and every copy on the hosts'
-calendars, then shows it in the title, including the Google copy that lists the
-attendees, whatever **Write the answer into the calendar event** says. The "Add
-to calendar" file and shared resource calendars never do.
+Every emailed invitation and cancellation, the "Add to calendar" file and every
+copy on the hosts' calendars then show it in the title, including the Google
+copy that lists the attendees, whatever **Write the answer into the calendar
+event** says. Shared resource calendars never do.
 
 Turn **Write the answer into the calendar event** off for sensitive answers:
 assistants, delegates and anyone a calendar is shared with can read the
