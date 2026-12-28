@@ -852,12 +852,8 @@ pub async fn create_meet_for_booking_with_config(
     // `sendUpdates=none` (see `google_calendar::put_event_without_invitations`).
     // Google shares the event with its attendees, description included:
     // no guest phone on it (#261), and no answers to the booking questions,
-    // which attendees never see (#210).
-    let ics = crate::email::generate_ics_caldav(&crate::email::BookingDetails {
-        guest_phone: None,
-        answers: Vec::new(),
-        ..details.clone()
-    });
+    // which attendees never see (#210), beyond those the title names.
+    let ics = crate::email::generate_ics_caldav(&crate::email::attendee_copy_details(&details));
 
     if let Err(e) = api
         .put_ics(

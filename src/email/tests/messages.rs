@@ -2241,3 +2241,37 @@ fn a_moved_invite_keeps_the_answers_for_its_title_only() {
     assert!(!mail.html.contains("2026111210000012"));
     assert!(!mail.plain.contains("2026111210000012"));
 }
+
+/// The Google copy shared with the attendees names the event with the
+/// answers too, and shows neither them nor the phone in its description.
+#[test]
+fn the_shared_google_copy_keeps_the_answers_for_its_title_only() {
+    let details = BookingDetails {
+        guest_phone: Some("+33612345678".into()),
+        answers: vec![BookingAnswer {
+            key: "ticket".into(),
+            label: "Ticket".into(),
+            kind: "short_text".into(),
+            value: "2026111210000012".into(),
+            in_calendar: true,
+            ..Default::default()
+        }],
+        ..sample_booking_details()
+    };
+    let shared = attendee_copy_details(&details);
+    assert_eq!(
+        calendar_title(
+            Some("{title} [{ticket}]"),
+            "Support",
+            &shared.guest_name,
+            &shared.host_name,
+            &shared.answers
+        ),
+        "Support [2026111210000012]"
+    );
+    let own = crate::utils::unfold_ical(&generate_ics_caldav(&details)).into_owned();
+    assert!(own.contains("2026111210000012") && own.contains("612345678"));
+    let shared = crate::utils::unfold_ical(&generate_ics_caldav(&shared)).into_owned();
+    assert!(!shared.contains("2026111210000012"));
+    assert!(!shared.contains("612345678"));
+}

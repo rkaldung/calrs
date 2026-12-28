@@ -54,7 +54,14 @@ everything.
 | The guest's initial booking page after submission and first confirmation email | yes, their own answers |
 | Guest receipts while awaiting approval, including reschedules | never |
 | Webhooks and the REST API | yes, see [Webhooks](webhooks.md) and [REST API](api.md) |
-| The emailed invitation (`.ics`), the "Add to calendar" file, additional attendees' emails, reminders and cancellations to the guest, SMS, email subjects, shared resource calendars, logs | never |
+| The emailed invitation (`.ics`), the "Add to calendar" file, additional attendees' emails, reminders and cancellations to the guest, SMS, email subjects, shared resource calendars, logs | never, except in the event title as below |
+
+An operator can put an answer into the title of the calendar event by naming
+its question in [`CALRS_CALENDAR_TITLE`](./deployment.md#environment-variables).
+Every emailed invitation and cancellation, and every copy on the hosts'
+calendars, then shows it in the title, including the Google copy that lists the
+attendees, whatever **Write the answer into the calendar event** says. The "Add
+to calendar" file and shared resource calendars never do.
 
 Turn **Write the answer into the calendar event** off for sensitive answers:
 assistants, delegates and anyone a calendar is shared with can read the
