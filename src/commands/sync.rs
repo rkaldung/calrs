@@ -2883,6 +2883,11 @@ pub(crate) async fn cancel_orphaned_booking(
     };
     // Its attendees hold the invite too (#267).
     let details = crate::web::with_invite_holders(pool, details, false).await;
+    // The host's copy ends the same event: same title (`CALRS_CALENDAR_TITLE`).
+    let host_details = crate::email::CancellationDetails {
+        answers: details.answers.clone(),
+        ..host_details
+    };
 
     if let Err(e) = crate::email::send_guest_cancellation(&smtp_config, &details).await {
         tracing::warn!(

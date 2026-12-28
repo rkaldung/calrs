@@ -1354,15 +1354,9 @@ pub(super) fn compose_guest_pick_new_time(
     .compose()
 }
 
-/// Notify the guest that their booking was rescheduled, in the language they
-/// booked in. Includes updated ICS calendar invite.
-pub async fn send_guest_reschedule_notification(
-    config: &SmtpConfig,
-    details: &RescheduleDetails,
-    cancel_url: Option<&str>,
-    reschedule_url: Option<&str>,
-) -> Result<()> {
-    let booking_details = BookingDetails {
+/// The moved booking as the guest's new invite carries it.
+pub(super) fn moved_booking_details(details: &RescheduleDetails) -> BookingDetails {
+    BookingDetails {
         invitation_description: details.invitation_description.clone(),
         utc_times: details.utc_times.clone(),
         event_title: details.event_title.clone(),
@@ -1383,9 +1377,23 @@ pub async fn send_guest_reschedule_notification(
         reminder_minutes: None,
         additional_attendees: details.additional_attendees.clone(),
         sequence: details.sequence,
+        // Only for the event's title (`CALRS_CALENDAR_TITLE`), so the moved
+        // invite keeps the name of the one it replaces: `generate_ics` puts
+        // no answer in the description.
+        answers: details.answers.clone(),
         ..Default::default()
-    };
-    let ics = generate_ics(&booking_details, "REQUEST");
+    }
+}
+
+/// Notify the guest that their booking was rescheduled, in the language they
+/// booked in. Includes updated ICS calendar invite.
+pub async fn send_guest_reschedule_notification(
+    config: &SmtpConfig,
+    details: &RescheduleDetails,
+    cancel_url: Option<&str>,
+    reschedule_url: Option<&str>,
+) -> Result<()> {
+    let ics = generate_ics(&moved_booking_details(details), "REQUEST");
 
     let to = named_mailbox(&details.guest_name, &details.guest_email)?;
     let mail = compose_guest_reschedule_notification(details, cancel_url, reschedule_url);

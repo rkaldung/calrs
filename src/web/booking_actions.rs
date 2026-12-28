@@ -2888,9 +2888,9 @@ async fn reschedule_booking_action(
                 // whole, so it keeps its attendees and notes (#267).
                 notes: push_details.notes.clone(),
                 additional_attendees: push_details.additional_attendees.clone(),
-                // The moved invite carries no answers, as the first one did
-                // not (#210).
-                answers: Vec::new(),
+                // Only for the event's title (`CALRS_CALENDAR_TITLE`): neither
+                // the guest's email nor the invite's description shows them.
+                answers: push_details.answers.clone(),
                 ..Default::default()
             };
             let pool = state.pool.clone();

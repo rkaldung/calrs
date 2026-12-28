@@ -2208,3 +2208,36 @@ fn reschedule_approved_notice_lines_write_the_window_out() {
         }
     }
 }
+
+/// The guest's moved invite names the event with their answers, as the
+/// invite it replaces did (`CALRS_CALENDAR_TITLE`), and nowhere else.
+#[test]
+fn a_moved_invite_keeps_the_answers_for_its_title_only() {
+    let answer = BookingAnswer {
+        key: "ticket".into(),
+        label: "Ticket".into(),
+        kind: "short_text".into(),
+        value: "2026111210000012".into(),
+        in_calendar: true,
+        ..Default::default()
+    };
+    let details = RescheduleDetails {
+        answers: vec![answer],
+        ..sample_reschedule_details()
+    };
+    let moved = moved_booking_details(&details);
+    assert_eq!(
+        calendar_title(
+            Some("{title} [{ticket}]"),
+            "Support",
+            &moved.guest_name,
+            &moved.host_name,
+            &moved.answers
+        ),
+        "Support [2026111210000012]"
+    );
+    assert!(!generate_ics(&moved, "REQUEST").contains("2026111210000012"));
+    let mail = compose_guest_reschedule_notification(&details, None, None);
+    assert!(!mail.html.contains("2026111210000012"));
+    assert!(!mail.plain.contains("2026111210000012"));
+}
