@@ -551,6 +551,20 @@ pub fn generate_ics_caldav(details: &BookingDetails) -> String {
     generate_ics_impl(details, "", true, true)
 }
 
+/// The booking as the one Google copy that lists its attendees shows it
+/// (#237). Google shares that event with all of them, description included,
+/// so it carries no guest phone (#261) and no answers to the booking
+/// questions (#210). The answers stay only to fill the event's title
+/// (`CALRS_CALENDAR_TITLE`), as in the invite the attendees already have.
+pub fn attendee_copy_details(details: &BookingDetails) -> BookingDetails {
+    let mut shared = details.clone();
+    shared.guest_phone = None;
+    for answer in &mut shared.answers {
+        answer.in_calendar = false;
+    }
+    shared
+}
+
 fn generate_ics_impl(
     details: &BookingDetails,
     method: &str,

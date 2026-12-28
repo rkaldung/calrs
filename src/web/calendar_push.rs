@@ -226,12 +226,10 @@ pub(super) async fn push_to_sources(
     // one, they are left off. Without one they stay, and rely on it.
     let attendee_ics = match &attendee_source {
         Some(_) => {
-            // Nor the answers to the booking questions (#210).
-            let shared = crate::email::generate_ics_caldav(&crate::email::BookingDetails {
-                guest_phone: None,
-                answers: Vec::new(),
-                ..details.clone()
-            });
+            // Nor the answers to the booking questions (#210), beyond those
+            // the title template names.
+            let shared =
+                crate::email::generate_ics_caldav(&crate::email::attendee_copy_details(details));
             let targets = booking_write_targets(pool, booking_uid, user_id).await;
             match claimant_with_own_copy(pool, booking_uid, &targets).await {
                 Some((claimant, _)) => crate::google_calendar::without_attendees_named(

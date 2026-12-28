@@ -467,10 +467,10 @@ async fn a_meet_copy_without_its_guests_gets_them_without_a_rewrite() {
 }
 
 /// Google shares the attendee copy, description included, with every
-/// attendee: it carries no guest phone, which additional attendees never
-/// see. The copies without attendees keep it for their host.
+/// attendee: it carries no guest phone or answers, which additional attendees
+/// never see. The copies without attendees keep it for their host.
 #[tokio::test]
-async fn the_attendee_copy_carries_no_guest_phone() {
+async fn the_attendee_copy_carries_no_guest_phone_or_answers() {
     let pool = setup_test_db().await;
     let alice = insert_role_user(&pool, "alice@google.test", "user").await;
     let bob = insert_role_user(&pool, "bob@google.test", "user").await;
@@ -494,6 +494,14 @@ async fn the_attendee_copy_carries_no_guest_phone() {
     let uid = only_booking_uid(&pool, &et_id).await;
     let details = crate::email::BookingDetails {
         guest_phone: Some("+33612345678".to_string()),
+        answers: vec![crate::email::BookingAnswer {
+            key: "ticket".to_string(),
+            kind: "short_text".to_string(),
+            label: "Ticket".to_string(),
+            value: "T-4711".to_string(),
+            in_calendar: true,
+            ..Default::default()
+        }],
         ..details(&uid)
     };
 
@@ -511,6 +519,27 @@ async fn the_attendee_copy_carries_no_guest_phone() {
     assert_eq!(google.attendees("alice@google.test", &uid), Some(guests()));
     assert!(!put_to("alice%40google.test").contains("612345678"));
     assert!(put_to("bob%40google.test").contains("612345678"));
+    // Nor the answers (#210), which only the title may name.
+    let description = |ics: String| {
+        ics.lines()
+            .find(|l| l.starts_with("DESCRIPTION"))
+            .unwrap_or_default()
+            .to_string()
+    };
+    assert!(!description(put_to("alice%40google.test")).contains("T-4711"));
+    assert!(description(put_to("bob%40google.test")).contains("T-4711"));
+    // Whatever the template (`CALRS_CALENDAR_TITLE`), both copies have the
+    // same title.
+    let title = |ics: String| {
+        ics.lines()
+            .find(|l| l.starts_with("SUMMARY"))
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(
+        title(put_to("alice%40google.test")),
+        title(put_to("bob%40google.test"))
+    );
 }
 
 /// A fresh push runs inside the booking request: once its time budget is
